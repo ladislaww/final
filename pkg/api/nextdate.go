@@ -7,7 +7,6 @@ import (
 	"final/pkg/scheduler"
 )
 
-// nextDateHandler обрабатывает GET-запрос /api/nextdate
 func nextDateHandler(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodGet {
 		writeJson(w, map[string]string{"error": "only GET allowed"})
@@ -18,7 +17,6 @@ func nextDateHandler(w http.ResponseWriter, r *http.Request) {
 	date := r.URL.Query().Get("date")
 	repeat := r.URL.Query().Get("repeat")
 
-	// если now не указан, используем текущее время
 	var now time.Time
 	var err error
 	if nowStr != "" {
