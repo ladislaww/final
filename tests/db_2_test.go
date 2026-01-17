@@ -2,6 +2,7 @@ package tests
 
 import (
 	"os"
+	"path/filepath"
 	"testing"
 	"time"
 
@@ -29,8 +30,32 @@ func openDB(t *testing.T) *sqlx.DB {
 	if len(envFile) > 0 {
 		dbfile = envFile
 	}
-	db, err := sqlx.Connect("sqlite", dbfile)
+
+	// нормализуем путь, чтобы он был абсолютным (как в db.Init)
+	absPath, err := filepath.Abs(dbfile)
 	assert.NoError(t, err)
+
+	// добавляем параметры подключения для совместимости с WAL режимом
+	// modernc.org/sqlite поддерживает немного другие параметры, но _journal_mode должен работать
+	dbPath := absPath + "?_journal_mode=WAL&_timeout=5000"
+	db, err := sqlx.Connect("sqlite", dbPath)
+	assert.NoError(t, err)
+
+	// создаём таблицу, если её нет (та же схема, что и в db.Init)
+	schema := `
+CREATE TABLE IF NOT EXISTS scheduler (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    date CHAR(8) NOT NULL DEFAULT "",
+    title VARCHAR(255) NOT NULL DEFAULT "",
+    comment TEXT,
+    repeat VARCHAR(128) DEFAULT ""
+);
+
+CREATE INDEX IF NOT EXISTS idx_scheduler_date ON scheduler(date);
+`
+	_, err = db.Exec(schema)
+	assert.NoError(t, err)
+
 	return db
 }
 
